@@ -29,10 +29,6 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
         "AccountLink Service",
         "The specified Minecraft user was not found in the Greenfield user system."
     );
-    private static readonly EmbedProperties ErrorTargetHasNoLinkedAccountsEmbed = GenericEmbeds.UserError(
-        "AccountLink Service",
-        "The specified user does not have any accounts linked to their Discord account."
-    );
 
     [SubSlashCommand("show", "View your linked accounts.")]
     public async Task Show()
@@ -70,8 +66,6 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
                 await Context.Interaction.ModifyResponse(embeds: null, components: [accountViewComponent], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
                 return;
             }
-            await Context.Interaction.ModifyResponse([ErrorTargetHasNoLinkedAccountsEmbed]);
-            return;
         }
 
         commandLogger.LogInteractionDebug(Context, $"Found {users.Count} users for {user.Username} ({user.Id}).");
