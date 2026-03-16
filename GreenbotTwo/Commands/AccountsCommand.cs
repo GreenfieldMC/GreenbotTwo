@@ -29,10 +29,6 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
         "AccountLink Service",
         "The specified Minecraft user was not found in the Greenfield user system."
     );
-    private static readonly EmbedProperties ErrorTargetHasNoLinkedAccountsEmbed = GenericEmbeds.UserError(
-        "AccountLink Service",
-        "The specified user does not have any accounts linked to their Discord account."
-    );
 
     [SubSlashCommand("show", "View your linked accounts.")]
     public async Task Show()
@@ -45,7 +41,7 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
         [UserRequiresAnyRoleOrSelf<AccountCommandSettings, User>("RolesThatCanViewOtherUserAccounts")]
         [SlashCommandParameter(Description = "The Discord user to view accounts for.")] User user)
     {
-        commandLogger.LogCommandExecution(Context, $"user: {user.Username}");
+        commandLogger.LogCommandExecution(Context, $"show-by-discord user: {user.Username}");
         await Context.Interaction.SendNotifyLoadingResponse(MessageFlags.Ephemeral);
         
         var userResponse = await apiService.GetUsersConnectedToDiscordAccount(user.Id);
@@ -70,8 +66,6 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
                 await Context.Interaction.ModifyResponse(embeds: null, components: [accountViewComponent], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
                 return;
             }
-            await Context.Interaction.ModifyResponse([ErrorTargetHasNoLinkedAccountsEmbed]);
-            return;
         }
 
         commandLogger.LogInteractionDebug(Context, $"Found {users.Count} users for {user.Username} ({user.Id}).");
@@ -85,7 +79,7 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
         [UserRequiresAnyRoleOrSelf<AccountCommandSettings, string>("RolesThatCanViewOtherUserAccounts")]
         [SlashCommandParameter(Name = "minecraft_username", Description = "The Minecraft username to view accounts for.")] string minecraftUsername)
     {
-        commandLogger.LogCommandExecution(Context, $"minecraft_username: {minecraftUsername}");
+        commandLogger.LogCommandExecution(Context, $"show-by-minecraft minecraft_username: {minecraftUsername}");
         await Context.Interaction.SendNotifyLoadingResponse(MessageFlags.Ephemeral);
         
         var mojangUserResult = await mojangService.GetMinecraftProfileByUsername(minecraftUsername);
