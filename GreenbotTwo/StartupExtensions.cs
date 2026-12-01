@@ -98,6 +98,7 @@ public static class StartupExtensions
         services.AddTransient<IApplicationService, ApplicationService>();
         services.AddTransient<IAccountLinkService, AccountLinkService>();
         services.AddTransient<IRedblockListService, RedblockListService>();
+        services.AddTransient<IRedblockSearchService, RedblockSearchService>();
         return services;
     }
     
@@ -180,6 +181,8 @@ public static class StartupExtensions
         app.AddComponentInteractionModule<StringMenuInteractionContext, AccountLinkInteractions.AccountLinkSelectUserInteractions>();
         app.AddComponentInteractionModule<ButtonInteractionContext, RedblockListInteractions>();
         app.AddComponentInteractionModule<ModalInteractionContext, RedblockListModalInteractions>();
+        app.AddComponentInteractionModule<ButtonInteractionContext, RedblockSearchInteractions>();
+        app.AddComponentInteractionModule<ModalInteractionContext, RedblockSearchModalInteractions>();
         return app;
     }
     

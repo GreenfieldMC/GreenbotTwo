@@ -13,8 +13,18 @@ using NetCord.Services.ApplicationCommands;
 namespace GreenbotTwo.Commands.RedblockCommands;
 
 [SlashCommand("redblock", "Redblock commands")]
-public class RedblockListCommand : ApplicationCommandModule<ApplicationCommandContext>
+public class RedblockListCommand(IRedblockSearchService searchService, ILogger<IApplicationCommandContext> commandLogger) : ApplicationCommandModule<ApplicationCommandContext>
 {
+    [SubSlashCommand("search", "Build a custom redblock search.")]
+    public async Task Search(
+        [SlashCommandParameter(Name = "project", Description = "Which project to search.", TypeReaderType = typeof(RedblockProjectTypeReader<ApplicationCommandContext>), AutocompleteProviderType = typeof(RedblockProjectAutocompleteProvider))] RedblockProject project)
+    {
+        commandLogger.LogCommandExecution(Context, $"search project: {project.ProjectKey}");
+        await Context.Interaction.SendNotifyLoadingResponse(MessageFlags.Ephemeral);
+
+        var builder = searchService.Start(project);
+        await Context.Interaction.ModifyResponse(embeds: null, components: [builder], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
+    }
 
     /// <summary>
     /// The statuses listed when none are given.
