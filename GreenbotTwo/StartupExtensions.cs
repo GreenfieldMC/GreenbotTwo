@@ -99,6 +99,7 @@ public static class StartupExtensions
         services.AddTransient<IAccountLinkService, AccountLinkService>();
         services.AddTransient<IRedblockListService, RedblockListService>();
         services.AddTransient<IRedblockSearchService, RedblockSearchService>();
+        services.AddTransient<IRedblockInfoService, RedblockInfoService>();
         return services;
     }
     

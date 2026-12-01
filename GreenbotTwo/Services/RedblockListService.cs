@@ -104,30 +104,8 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
 
         var viewButton = new ButtonProperties($"{IRedblockListService.ViewButtonId}:{redblock.Key}", "View", ButtonStyle.Secondary);
         return new ComponentSectionProperties(viewButton).WithComponents([
-            new TextDisplayProperties($"{StatusIcon(redblock)} **{redblock.Key}** · {FormatLocation(projectKey, redblock)}\n-# {message}")
+            new TextDisplayProperties($"{RedblockFormatting.StatusIcon(redblock.Status, redblock.DeletedOn is not null)} **{redblock.Key}** · {RedblockFormatting.Location(redblockSettings.CurrentValue, projectKey, redblock.X, redblock.Y, redblock.Z)}\n-# {message}")
         ]);
-    }
-
-    /// <summary>
-    /// The redblock's coordinates, linked to the dynmap when a link is configured for its project.
-    /// </summary>
-    private string FormatLocation(string projectKey, SearchedRedblockResult redblock)
-    {
-        var coordinates = $"{redblock.X}, {redblock.Y}, {redblock.Z}";
-        var url = redblockSettings.CurrentValue.GetDynmapUrl(projectKey, redblock.X, redblock.Y, redblock.Z);
-        return url is null ? $"`{coordinates}`" : $"[{coordinates}](<{url}>)";
-    }
-
-    private static string StatusIcon(SearchedRedblockResult redblock)
-    {
-        if (redblock.DeletedOn is not null) return "❌";
-        return redblock.Status.ToLowerInvariant() switch
-        {
-            "incomplete" => "🟥",
-            "pending" => "🟨",
-            "approved" => "✅",
-            _ => "❔"
-        };
     }
 
     private static ComponentContainerProperties ErrorMessage(string message)

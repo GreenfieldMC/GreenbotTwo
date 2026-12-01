@@ -496,4 +496,25 @@ public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpCli
             return Result<RedblockSearchResult>.Failure($"An error occurred while searching redblocks: {ex.Message}", HttpStatusCode.InternalServerError);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<Result<Redblock>> GetRedblockByKey(string redblockKey)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"redblocks/{Uri.EscapeDataString(redblockKey)}");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<Redblock>.Failure($"Failed to fetch redblock. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var redblock = await JsonSerializer.DeserializeAsync<Redblock>(responseStream, JsonOptions);
+            return Result<Redblock>.Success(redblock!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock {RedblockKey}", redblockKey);
+            return Result<Redblock>.Failure($"An error occurred while fetching the redblock: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
 }

@@ -144,8 +144,7 @@ public class RedblockSearchService(IGreenfieldApiService apiService, ILogger<Red
                     (MessageMatch.Contains, "Contains", null),
                     (MessageMatch.Exact, "Is exactly", null),
                     (MessageMatch.StartsWith, "Starts with", null),
-                    (MessageMatch.EndsWith, "Ends with", null),
-                    (MessageMatch.Fuzzy, "Fuzzy", "Close matches, allowing small differences")),
+                    (MessageMatch.EndsWith, "Ends with", null)),
                 new LabelProperties("Message", TextInput(MessageInputId, form.MessageContent, MaxMessageLength, "Text to look for"))
                     .WithDescription("Leave empty to not filter by message.")
             ],

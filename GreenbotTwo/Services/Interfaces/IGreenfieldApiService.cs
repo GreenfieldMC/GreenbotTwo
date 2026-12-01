@@ -169,4 +169,11 @@ public interface IGreenfieldApiService
     /// <returns></returns>
     Task<Result<RedblockSearchResult>> SearchRedblocks(string projectKey, RedblockSearchRequest request);
 
+    /// <summary>
+    /// /redblocks/{PROJECT-KEY} [GET]
+    /// </summary>
+    /// <param name="redblockKey">The full redblock key, e.g. GFTEST-12.</param>
+    /// <returns></returns>
+    Task<Result<Redblock>> GetRedblockByKey(string redblockKey);
+
 }

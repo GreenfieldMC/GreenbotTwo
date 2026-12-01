@@ -10,9 +10,31 @@ namespace GreenbotTwo.Interactions.Redblocks;
 /// <summary>
 /// Handles the page buttons on a redblock list.
 /// </summary>
-public class RedblockListInteractions(IRedblockListService listService) : ComponentInteractionModule<ButtonInteractionContext>
+public class RedblockListInteractions(IRedblockListService listService, IRedblockInfoService infoService, IGreenfieldApiService apiService) : ComponentInteractionModule<ButtonInteractionContext>
 {
     public const string GoToPageInputId = "page";
+
+    /// <summary>
+    /// The View button next to each redblock: shows its info in a new message so the list stays as it was.
+    /// </summary>
+    [ComponentInteraction(IRedblockListService.ViewButtonId)]
+    public async Task ViewRedblock(string redblockKey)
+    {
+        await Context.Interaction.SendNotifyLoadingResponse(MessageFlags.Ephemeral);
+
+        var redblockResult = await apiService.GetRedblockByKey(redblockKey);
+        if (!redblockResult.TryGetDataNonNull(out var redblock))
+        {
+            var message = redblockResult.StatusCode == System.Net.HttpStatusCode.NotFound
+                ? $"Redblock `{redblockKey}` no longer exists."
+                : "Unable to look up the redblock right now. Please try again later.";
+            await Context.Interaction.ModifyResponse([GenericEmbeds.UserError("Redblocks", message)]);
+            return;
+        }
+
+        var info = await infoService.RenderInfo(redblock);
+        await Context.Interaction.ModifyResponse(embeds: null, components: [info], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
+    }
 
     [ComponentInteraction(IRedblockListService.PageButtonId)]
     public async Task ChangePage(string queryId, int page, string slot)

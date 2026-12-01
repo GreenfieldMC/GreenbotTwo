@@ -31,6 +31,50 @@ public static class RedblockStatuses
     public static readonly IReadOnlyList<string> AcceptedValues = [..Statuses.Select(s => s.ToLowerInvariant()), Deleted];
 }
 
+#region Redblock
+
+/// <summary>
+/// A redblock with its full history (GET /redblocks/{PROJECT-KEY}).
+/// </summary>
+public class Redblock
+{
+    public required string Key { get; init; }
+    public required long KeyNumber { get; init; }
+    public required string Message { get; init; }
+    public required int X { get; init; }
+    public required int Y { get; init; }
+    public required int Z { get; init; }
+    public required long CreatedBy { get; init; }
+    public required DateTime CreatedOn { get; init; }
+    public long? UpdatedBy { get; init; }
+    public DateTime? UpdatedOn { get; init; }
+    public long? DeletedBy { get; init; }
+    public DateTime? DeletedOn { get; init; }
+
+    public required RedblockProject Project { get; init; }
+    public List<RedblockStatus> Statuses { get; init; } = [];
+    public List<RedblockUserAssignment> UserAssignments { get; init; } = [];
+    public List<RedblockRoleAssignment> RoleAssignments { get; init; } = [];
+
+    /// <summary>
+    /// UUIDs of the Minecraft entities linked to this redblock.
+    /// </summary>
+    public List<Guid> Entities { get; init; } = [];
+
+    /// <summary>
+    /// The most recent status, or null when it has none.
+    /// </summary>
+    public RedblockStatus? CurrentStatus => Statuses.MaxBy(s => s.CreatedOn);
+}
+
+public record RedblockStatus(long StatusId, long RedblockId, string Status, long CreatedBy, DateTime CreatedOn);
+
+public record RedblockUserAssignment(long UserAssignmentId, long RedblockId, long AssignedTo, long CreatedBy, DateTime CreatedOn);
+
+public record RedblockRoleAssignment(long RoleAssignmentId, long RedblockId, string RoleName, long CreatedBy, DateTime CreatedOn);
+
+#endregion
+
 #region Search
 
 /// <summary>
@@ -257,7 +301,6 @@ public class MessageFilter
     /// <br/>- "exact"
     /// <br/>- "startsWith"
     /// <br/>- "endsWith"
-    /// <br/>- "fuzzy"
     /// </summary>
     public required string MatchType { get; set; }
 
@@ -265,7 +308,6 @@ public class MessageFilter
     public static MessageFilter Exactly(string content) => new() { Content = content, MatchType = "exact" };
     public static MessageFilter StartsWith(string content) => new() { Content = content, MatchType = "startsWith" };
     public static MessageFilter EndsWith(string content) => new() { Content = content, MatchType = "endsWith" };
-    public static MessageFilter Fuzzy(string content) => new() { Content = content, MatchType = "fuzzy" };
 }
 
 /// <summary>

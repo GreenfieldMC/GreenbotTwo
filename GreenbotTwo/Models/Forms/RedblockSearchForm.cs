@@ -7,15 +7,13 @@ namespace GreenbotTwo.Models.Forms;
 /// </summary>
 public class RedblockSearchForm(string projectKey, string projectName)
 {
-    public static readonly IReadOnlyList<string> DefaultStatuses = ["Incomplete", "Pending"];
-
     public string ProjectKey { get; } = projectKey;
     public string ProjectName { get; } = projectName;
 
     public StatusMatch StatusMatch { get; set; }
-    public List<string> Statuses { get; set; } = [..DefaultStatuses];
+    public List<string> Statuses { get; set; } = [];
 
-    public DeletionMatch DeletionMatch { get; set; } = DeletionMatch.NotDeleted;
+    public DeletionMatch DeletionMatch { get; set; } = DeletionMatch.NoFilter;
     public RedblockSearchUsers DeletionUsers { get; set; } = new();
 
     public AssignmentMatch UserMatch { get; set; }
@@ -28,13 +26,13 @@ public class RedblockSearchForm(string projectKey, string projectName)
     public string MessageContent { get; set; } = "";
 
     /// <summary>
-    /// Defaults match /redblock list: incomplete or pending, not deleted, nothing else filtered.
+    /// Defaults: nothing filtered, so the search starts out matching every redblock in the project.
     /// </summary>
     public void Reset()
     {
         StatusMatch = StatusMatch.AnyOf;
-        Statuses = [..DefaultStatuses];
-        DeletionMatch = DeletionMatch.NotDeleted;
+        Statuses = [];
+        DeletionMatch = DeletionMatch.NoFilter;
         DeletionUsers = new RedblockSearchUsers();
         UserMatch = AssignmentMatch.NoFilter;
         AssignedUsers = new RedblockSearchUsers();
@@ -144,7 +142,6 @@ public class RedblockSearchForm(string projectKey, string projectName)
             MessageMatch.Exact => "is exactly",
             MessageMatch.StartsWith => "starts with",
             MessageMatch.EndsWith => "ends with",
-            MessageMatch.Fuzzy => "is like",
             _ => "contains"
         };
         return $"{verb} \"{MessageContent}\"";
@@ -214,8 +211,7 @@ public enum MessageMatch
     Contains,
     Exact,
     StartsWith,
-    EndsWith,
-    Fuzzy
+    EndsWith
 }
 
 public static class RedblockSearchMatchExtensions
@@ -225,7 +221,6 @@ public static class RedblockSearchMatchExtensions
         MessageMatch.Exact => "exact",
         MessageMatch.StartsWith => "startsWith",
         MessageMatch.EndsWith => "endsWith",
-        MessageMatch.Fuzzy => "fuzzy",
         _ => "contains"
     };
 
