@@ -432,4 +432,68 @@ public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpCli
             return Result<ResourcePackDownloadRequest>.Failure($"An error occurred while generating the download link: {ex.Message}", HttpStatusCode.InternalServerError);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<Result<IEnumerable<RedblockProject>>> GetRedblockProjects()
+    {
+        try
+        {
+            var response = await httpClient.GetAsync("redblocks/projects");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<IEnumerable<RedblockProject>>.Failure($"Failed to fetch redblock projects. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var projects = await JsonSerializer.DeserializeAsync<IEnumerable<RedblockProject>>(responseStream, JsonOptions);
+            return Result<IEnumerable<RedblockProject>>.Success(projects ?? []);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock projects.");
+            return Result<IEnumerable<RedblockProject>>.Failure($"An error occurred while fetching redblock projects: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<RedblockProject>> GetRedblockProjectByKey(string projectKey)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"redblocks/projects/{Uri.EscapeDataString(projectKey)}");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<RedblockProject>.Failure($"Failed to fetch redblock project. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var project = await JsonSerializer.DeserializeAsync<RedblockProject>(responseStream, JsonOptions);
+            return Result<RedblockProject>.Success(project!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock project {ProjectKey}", projectKey);
+            return Result<RedblockProject>.Failure($"An error occurred while fetching the redblock project: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<RedblockSearchResult>> SearchRedblocks(string projectKey, RedblockSearchRequest request)
+    {
+        try
+        {
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync($"redblocks/search/{Uri.EscapeDataString(projectKey)}", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<RedblockSearchResult>.Failure($"Failed to search redblocks. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var searchResult = await JsonSerializer.DeserializeAsync<RedblockSearchResult>(responseStream, JsonOptions);
+            return Result<RedblockSearchResult>.Success(searchResult!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while searching redblocks in project {ProjectKey}", projectKey);
+            return Result<RedblockSearchResult>.Failure($"An error occurred while searching redblocks: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
 }

@@ -148,4 +148,25 @@ public interface IGreenfieldApiService
     /// <returns></returns>
     Task<Result<ResourcePackDownloadRequest>> GetResourcePackDownloadLink(string branch);
 
+    /// <summary>
+    /// /redblocks/projects [GET]
+    /// </summary>
+    /// <returns></returns>
+    Task<Result<IEnumerable<RedblockProject>>> GetRedblockProjects();
+
+    /// <summary>
+    /// /redblocks/projects/{projectKey} [GET]
+    /// </summary>
+    /// <param name="projectKey"></param>
+    /// <returns></returns>
+    Task<Result<RedblockProject>> GetRedblockProjectByKey(string projectKey);
+
+    /// <summary>
+    /// /redblocks/search/{projectKey} [POST]
+    /// </summary>
+    /// <param name="projectKey"></param>
+    /// <param name="request"></param>
+    /// <returns></returns>
+    Task<Result<RedblockSearchResult>> SearchRedblocks(string projectKey, RedblockSearchRequest request);
+
 }

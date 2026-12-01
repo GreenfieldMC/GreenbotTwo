@@ -70,6 +70,15 @@ public class AccountsCommand(IGreenfieldApiService apiService, IAccountLinkServi
                 await Context.Interaction.ModifyResponse(embeds: null, components: [accountViewComponent], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
                 return;
             }
+
+            // Looking at your own accounts: offer to link one instead of just reporting that there are none.
+            if (user.Id == Context.User.Id)
+            {
+                var linkComponent = await accountLinkService.GenerateUserSelectionComponent(AccountLinkService.UserSelectionFor.AccountView, []);
+                await Context.Interaction.ModifyResponse(embeds: null, components: [linkComponent], flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
+                return;
+            }
+
             await Context.Interaction.ModifyResponse([ErrorTargetHasNoLinkedAccountsEmbed]);
             return;
         }

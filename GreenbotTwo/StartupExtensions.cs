@@ -1,5 +1,6 @@
 using GreenbotTwo.Commands;
 using GreenbotTwo.Commands.ApplicationCommands;
+using GreenbotTwo.Commands.RedblockCommands;
 using GreenbotTwo.Configuration.Models;
 using GreenbotTwo.Configuration.Models.CommandPermissions;
 using GreenbotTwo.Configuration.Models.CommandPermissions.Commands;
@@ -8,6 +9,7 @@ using GreenbotTwo.Configuration.Models.Endpoints;
 using GreenbotTwo.Interactions;
 using GreenbotTwo.Interactions.AccountLink;
 using GreenbotTwo.Interactions.BuildApplications;
+using GreenbotTwo.Interactions.Redblocks;
 using GreenbotTwo.Models.Forms;
 using GreenbotTwo.NetCordSupport.Preconditions;
 using GreenbotTwo.Services;
@@ -76,6 +78,7 @@ public static class StartupExtensions
         services.Configure<ApiEndpointSettings>(config.GetSection("ApiEndpoints"));
         services.Configure<BetapackCommandSettings>(config.GetSection("CommandSettings:BetapackCommand"));
         services.Configure<InstallCommandSettings>(config.GetSection("CommandSettings:InstallCommand"));
+        services.Configure<RedblockSettings>(config.GetSection("RedblockSettings"));
         services.AddOptionsWithValidateOnStart<BuilderApplicationSettings>()
             .BindConfiguration("BuilderApplicationSettings");
         services.Configure<CommandPermissionSettings>(config.GetSection("CommandPermissions"));
@@ -94,6 +97,7 @@ public static class StartupExtensions
         services.AddTransient<OAuthClientCredentialsHandler>();
         services.AddTransient<IApplicationService, ApplicationService>();
         services.AddTransient<IAccountLinkService, AccountLinkService>();
+        services.AddTransient<IRedblockListService, RedblockListService>();
         return services;
     }
     
@@ -155,6 +159,7 @@ public static class StartupExtensions
         app.AddApplicationCommandModule<ApplyCommand>();
         app.AddApplicationCommandModule<AccountsCommand>();
         app.AddApplicationCommandModule<ApplicationsCommand>();
+        app.AddApplicationCommandModule<RedblockListCommand>();
         return app;
     }
     
@@ -173,7 +178,8 @@ public static class StartupExtensions
         app.AddComponentInteractionModule<ButtonInteractionContext, AccountLinkInteractions.AccountLinkButtonInteractions>();
         app.AddComponentInteractionModule<ModalInteractionContext, AccountLinkInteractions.AuthCodeModalInteractions>();
         app.AddComponentInteractionModule<StringMenuInteractionContext, AccountLinkInteractions.AccountLinkSelectUserInteractions>();
-        
+        app.AddComponentInteractionModule<ButtonInteractionContext, RedblockListInteractions>();
+        app.AddComponentInteractionModule<ModalInteractionContext, RedblockListModalInteractions>();
         return app;
     }
     
