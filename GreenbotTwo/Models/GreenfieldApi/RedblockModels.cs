@@ -103,6 +103,14 @@ public class RedblockSearchRequest
     public long? Radius { get; set; }
 
     /// <summary>
+    /// How to order the results. Supported options are:
+    /// <br/>- null = by distance from Location if provided, otherwise by index
+    /// <br/>- "status" = by current status: Incomplete, Pending, Approved, any other or no status, then deleted redblocks last.
+    /// Redblocks with the same status are ordered by distance from Location if provided, otherwise by key number.
+    /// </summary>
+    public string? OrderBy { get; set; }
+
+    /// <summary>
     /// Groups of filters. A redblock is returned if it matches at least one group (OR); within a group every filter that is set must match (AND).
     /// An empty list applies no filtering. A filter that should apply to every alternative (e.g. "not deleted") must be repeated in each group.
     /// At most <see cref="MaxFilterGroups"/> groups are allowed, and each group must set at least one filter.

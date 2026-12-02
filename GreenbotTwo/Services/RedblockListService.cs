@@ -136,6 +136,8 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
         var result = await apiService.SearchRedblocks(projectKey, new RedblockSearchRequest
         {
             FilterGroups = query.FilterGroups,
+            // incomplete first, then pending, approved, and deleted last; ordered by the API so it holds across pages
+            OrderBy = "status",
             ResultsPerPage = resultsPerPage,
             CurrentPage = page
         });
