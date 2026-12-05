@@ -83,6 +83,9 @@ public class OutboxPollingService(IServiceScopeFactory scopeFactory, IOptionsMon
             return PollOutcome.Failed;
         }
 
+        if (messages.Count > 0)
+            logger.LogInformation("Processing {Count} outbox message{Plural}", messages.Count, messages.Count == 1 ? "" : "s");
+
         foreach (var message in messages)
         {
             if (!handlers.TryGetValue(message.Type, out var typeHandlers))

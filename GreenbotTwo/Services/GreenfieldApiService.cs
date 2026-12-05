@@ -11,8 +11,13 @@ using Microsoft.Extensions.Logging;
 
 namespace GreenbotTwo.Services;
 
-public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpClient httpClient) : IGreenfieldApiService
+public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpClient httpClient, IHttpClientFactory httpClientFactory) : IGreenfieldApiService
 {
+    /// <summary>
+    /// A client for the same api without request logging, for calls made too often to log (polling the outbox).
+    /// </summary>
+    public const string QuietClientName = "GreenfieldCoreApiQuiet";
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<Result<User>> CreateUser(Guid minecraftUuid, string username)
@@ -525,7 +530,7 @@ public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpCli
         {
             var request = new OutboxTakeRequest { Types = [..types], Limit = limit };
             var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
-            var response = await httpClient.PostAsync("outbox/take", content);
+            var response = await httpClientFactory.CreateClient(QuietClientName).PostAsync("outbox/take", content);
 
             if (!response.IsSuccessStatusCode)
                 return Result<List<OutboxMessage>>.Failure($"Failed to take outbox messages. {await ReadProblemDetail(response)}", response.StatusCode);

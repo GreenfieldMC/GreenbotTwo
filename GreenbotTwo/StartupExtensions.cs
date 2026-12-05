@@ -131,6 +131,14 @@ public static class StartupExtensions
             })
             .AddHttpMessageHandler<OAuthClientCredentialsHandler>();
 
+        // the outbox is polled every few seconds, so its requests skip the http client's request logging
+        services.AddHttpClient(GreenfieldApiService.QuietClientName, client =>
+            {
+                client.BaseAddress = new Uri(apiEndpointSettings.GreenfieldCoreApi.BaseAddress);
+            })
+            .AddHttpMessageHandler<OAuthClientCredentialsHandler>()
+            .RemoveAllLoggers();
+
         services.AddHttpClient<IMojangService, MojangService>(client =>
         {
             client.BaseAddress = new Uri(apiEndpointSettings.MojangApi.BaseAddress);
