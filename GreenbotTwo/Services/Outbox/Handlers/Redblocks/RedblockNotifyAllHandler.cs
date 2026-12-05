@@ -88,7 +88,7 @@ public class RedblockNotifyAllHandler(
             List<KeyValuePair<string, string>> description =
             [
                 new("Project", $"{project.ProjectName} ({project.ProjectKey})"),
-                new("Assigned to", user.Username),
+                new("Assigned to", RedblockFormatting.Username(user.Username)),
                 new("Status", "incomplete")
             ];
             // a full list page already uses Discord's 40 components, so the note goes in the header instead of its own component

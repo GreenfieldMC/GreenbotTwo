@@ -24,7 +24,7 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
     public async Task<ComponentContainerProperties> RenderInfo(Redblock redblock)
     {
         var usernames = await GetUsernames(UserIdsIn(redblock));
-        string Name(long userId) => usernames.GetValueOrDefault(userId) ?? $"User #{userId}";
+        string Name(long userId) => usernames.TryGetValue(userId, out var username) ? RedblockFormatting.Username(username) : $"User #{userId}";
 
         var deleted = redblock.DeletedOn is not null;
         var currentStatus = redblock.CurrentStatus;

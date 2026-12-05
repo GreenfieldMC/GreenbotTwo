@@ -23,6 +23,12 @@ public static class RedblockFormatting
     }
 
     /// <summary>
+    /// A Minecraft username with markdown characters escaped, so e.g. "a_b_c" isn't shown in italics.
+    /// </summary>
+    public static string Username(string username) =>
+        System.Text.RegularExpressions.Regex.Replace(username, @"([\\_*~`|])", @"\$1");
+
+    /// <summary>
     /// Coordinates, linked to the project's dynmap when one is configured.
     /// </summary>
     public static string Location(RedblockSettings settings, string projectKey, long x, long y, long z)

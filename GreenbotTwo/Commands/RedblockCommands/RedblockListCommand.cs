@@ -4,6 +4,7 @@ using GreenbotTwo.Extensions;
 using GreenbotTwo.Models.GreenfieldApi;
 using GreenbotTwo.NetCordSupport.AutocompleteProviders;
 using GreenbotTwo.NetCordSupport.TypeReaders;
+using GreenbotTwo.Services;
 using GreenbotTwo.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 using NetCord;
@@ -77,7 +78,7 @@ public class RedblockListCommand(IRedblockSearchService searchService, IRedblock
                 project,
                 statusList,
                 UserAssignmentFilter.AssignedToAny(users.Select(u => u.UserId)),
-                string.Join(", ", users.Select(u => u.Username)));
+                string.Join(", ", users.Select(u => RedblockFormatting.Username(u.Username))));
 
             await SendList(query);
         }

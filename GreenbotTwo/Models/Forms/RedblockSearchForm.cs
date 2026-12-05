@@ -174,7 +174,7 @@ public class RedblockSearchUsers
 
     public string Describe() => GreenfieldUsers.Count == 0
         ? "nobody"
-        : string.Join(", ", GreenfieldUsers.Select(u => u.Username).Distinct());
+        : string.Join(", ", GreenfieldUsers.Select(u => u.Username).Distinct().Select(GreenbotTwo.Services.RedblockFormatting.Username));
 }
 
 public enum StatusMatch
