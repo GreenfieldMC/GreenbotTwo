@@ -1,7 +1,6 @@
 using System.Text.Json;
 using GreenbotTwo.Models.GreenfieldApi;
 using GreenbotTwo.Services.Interfaces;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using NetCord;
 using NetCord.Rest;
@@ -27,10 +26,6 @@ public class RedblockNotifyAllHandler(
 {
     private const int MaxCustomMessageLength = 1000;
 
-    // who was sent which project's list recently, so several notifyall messages naming the same user don't DM them twice
-    private static readonly MemoryCache RecentlyNotified = new(new MemoryCacheOptions());
-    private static readonly TimeSpan NotifyCooldown = TimeSpan.FromMinutes(15);
-
     public override string Type => "redblock.notifyall";
 
     public override async Task Handle(OutboxMessage message, CancellationToken cancellationToken)
@@ -54,9 +49,6 @@ public class RedblockNotifyAllHandler(
 
         foreach (var uuid in (data.Users ?? []).Distinct())
         {
-            var cacheKey = $"{project.ProjectKey}:{uuid}".ToUpperInvariant();
-            if (RecentlyNotified.TryGetValue(cacheKey, out _))
-                continue;
 
             var userResult = await ApiService.GetUserByMinecraftUuid(uuid);
             if (!userResult.TryGetDataNonNull(out var user))
@@ -109,7 +101,6 @@ public class RedblockNotifyAllHandler(
                 .WithAllowedMentions(AllowedMentionsProperties.None);
 
             await SendToUser(user.UserId, dm, cancellationToken);
-            RecentlyNotified.Set(cacheKey, true, NotifyCooldown);
         }
     }
 }
