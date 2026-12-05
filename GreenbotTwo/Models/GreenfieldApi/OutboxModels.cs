@@ -14,7 +14,7 @@ public class OutboxMessage
 
     /// <summary>
     /// The message type, as {category}.{name}, e.g. "redblock.changed". Taking or publishing a type needs the api role
-    /// "Outbox.{category}" (or "Outbox" for every category).
+    /// "Outbox.{category}" (or "Outbox" for every category), or only one of them with "Outbox.{category}.Write" / ".Read".
     /// </summary>
     public required string Type { get; init; }
 

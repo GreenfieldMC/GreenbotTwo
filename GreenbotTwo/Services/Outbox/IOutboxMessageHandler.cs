@@ -5,7 +5,7 @@ namespace GreenbotTwo.Services.Outbox;
 /// <summary>
 /// Handles one type of message from the api's outbox. Register implementations with
 /// <c>services.AddTransient&lt;IOutboxMessageHandler, X&gt;()</c>; <see cref="OutboxPollingService"/> then takes and dispatches
-/// messages of that type. The bot's api client needs the role "Outbox.{category}" for the type.
+/// messages of that type. The bot's api client needs the role "Outbox.{category}.Read" (or "Outbox.{category}") for the type.
 /// </summary>
 public interface IOutboxMessageHandler
 {
