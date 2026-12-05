@@ -176,4 +176,20 @@ public interface IGreenfieldApiService
     /// <returns></returns>
     Task<Result<Redblock>> GetRedblockByKey(string redblockKey);
 
+    /// <summary>
+    /// /outbox/take [POST]. Removes and returns the oldest waiting messages of the given types.
+    /// Fails with 403 if the client lacks the "Outbox.{category}" role of a type.
+    /// </summary>
+    /// <param name="types">The message types to take.</param>
+    /// <param name="limit">The most messages to return, 1 to 500.</param>
+    Task<Result<List<OutboxMessage>>> TakeOutboxMessages(IReadOnlyCollection<string> types, int limit);
+
+    /// <summary>
+    /// /outbox [POST]. Publishes a message to the outbox.
+    /// Fails with 403 if the client lacks the type's "Outbox.{category}" role, or 503 if the category is full.
+    /// </summary>
+    /// <param name="type">The message type, {category}.{name}.</param>
+    /// <param name="data">The message content, serialised as JSON.</param>
+    Task<Result<OutboxMessage>> PublishOutboxMessage(string type, object data);
+
 }

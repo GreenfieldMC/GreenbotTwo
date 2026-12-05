@@ -517,4 +517,71 @@ public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpCli
             return Result<Redblock>.Failure($"An error occurred while fetching the redblock: {ex.Message}", HttpStatusCode.InternalServerError);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<Result<List<OutboxMessage>>> TakeOutboxMessages(IReadOnlyCollection<string> types, int limit)
+    {
+        try
+        {
+            var request = new OutboxTakeRequest { Types = [..types], Limit = limit };
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync("outbox/take", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<List<OutboxMessage>>.Failure($"Failed to take outbox messages. {await ReadProblemDetail(response)}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var messages = await JsonSerializer.DeserializeAsync<List<OutboxMessage>>(responseStream, JsonOptions);
+            return Result<List<OutboxMessage>>.Success(messages ?? []);
+        }
+        catch (Exception ex)
+        {
+            // logged by the caller, which polls repeatedly and backs off while the api is unreachable
+            return Result<List<OutboxMessage>>.Failure($"An error occurred while taking outbox messages: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<OutboxMessage>> PublishOutboxMessage(string type, object data)
+    {
+        try
+        {
+            var request = new OutboxPublishRequest { Type = type, Data = data };
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync("outbox", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<OutboxMessage>.Failure($"Failed to publish outbox message. {await ReadProblemDetail(response)}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var message = await JsonSerializer.DeserializeAsync<OutboxMessage>(responseStream, JsonOptions);
+            return Result<OutboxMessage>.Success(message!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while publishing a {Type} outbox message", type);
+            return Result<OutboxMessage>.Failure($"An error occurred while publishing the outbox message: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <summary>
+    /// The "detail" of a problem response, which says why the api refused (e.g. the missing outbox role), or the reason phrase if there is none.
+    /// </summary>
+    private static async Task<string> ReadProblemDetail(HttpResponseMessage response)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("detail", out var detail)
+                && detail.ValueKind == JsonValueKind.String)
+                return detail.GetString() ?? "";
+        }
+        catch (JsonException)
+        {
+            // not a problem response
+        }
+
+        return response.ReasonPhrase ?? "";
+    }
 }

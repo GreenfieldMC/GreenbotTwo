@@ -15,6 +15,8 @@ using GreenbotTwo.NetCordSupport.Preconditions;
 using GreenbotTwo.Services;
 using GreenbotTwo.Services.Credentials;
 using GreenbotTwo.Services.Interfaces;
+using GreenbotTwo.Services.Outbox;
+using GreenbotTwo.Services.Outbox.Handlers.Redblocks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -79,6 +81,7 @@ public static class StartupExtensions
         services.Configure<BetapackCommandSettings>(config.GetSection("CommandSettings:BetapackCommand"));
         services.Configure<InstallCommandSettings>(config.GetSection("CommandSettings:InstallCommand"));
         services.Configure<RedblockSettings>(config.GetSection("RedblockSettings"));
+        services.Configure<OutboxSettings>(config.GetSection("OutboxSettings"));
         services.AddOptionsWithValidateOnStart<BuilderApplicationSettings>()
             .BindConfiguration("BuilderApplicationSettings");
         services.Configure<CommandPermissionSettings>(config.GetSection("CommandPermissions"));
@@ -100,6 +103,17 @@ public static class StartupExtensions
         services.AddTransient<IRedblockListService, RedblockListService>();
         services.AddTransient<IRedblockSearchService, RedblockSearchService>();
         services.AddTransient<IRedblockInfoService, RedblockInfoService>();
+
+        // outbox: the poller takes messages of every registered handler's type from the api
+        services.AddHostedService<OutboxPollingService>();
+        services.AddTransient<IOutboxMessageHandler, RedblockAssignedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockUnassignedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockDeletedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockCompletedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockApprovedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockDeniedHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockNotifySingleHandler>();
+        services.AddTransient<IOutboxMessageHandler, RedblockNotifyAllHandler>();
         return services;
     }
     
