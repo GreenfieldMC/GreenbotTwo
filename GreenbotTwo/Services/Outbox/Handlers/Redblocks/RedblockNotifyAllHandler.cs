@@ -87,7 +87,7 @@ public class RedblockNotifyAllHandler(
                 PageSize = RedblockListQuery.MaxPageSize - 1
             });
 
-            var heading = $"You have {count.TotalResults} incomplete redblock{(count.TotalResults == 1 ? "" : "s")} in {project.ProjectName}";
+            var heading = $"You have {count.TotalResults} incomplete redblock{(count.TotalResults == 1 ? "" : "s")} in project *{project.ProjectName}*";
             var dm = BuildDm(heading, data.CustomMessage, list);
 
             await SendToUser(user.UserId, dm, cancellationToken);
