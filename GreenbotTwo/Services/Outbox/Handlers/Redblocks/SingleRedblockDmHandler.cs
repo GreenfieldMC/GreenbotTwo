@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GreenbotTwo.Embeds;
 using GreenbotTwo.Models.GreenfieldApi;
 using GreenbotTwo.Services.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -16,9 +17,10 @@ namespace GreenbotTwo.Services.Outbox.Handlers.Redblocks;
 public record RedblockOutboxData(string RedblockKey, List<long> Recipients, string? CustomMessage);
 
 /// <summary>
-/// DMs the recipients a heading, an optional custom note, and the redblock's info. Subclasses set the type and heading.
+/// DMs the recipients a heading, an optional custom note, and the redblock as a list row (key, location, message and a
+/// View button for its full info). Subclasses set the type and heading.
 /// </summary>
-public abstract class SingleRedblockDmHandler(IGreenfieldApiService apiService, RestClient restClient, IRedblockInfoService infoService, ILogger logger)
+public abstract class SingleRedblockDmHandler(IGreenfieldApiService apiService, RestClient restClient, IRedblockListService listService, ILogger logger)
     : OutboxDmHandler(apiService, restClient, logger)
 {
     /// <summary>
@@ -42,8 +44,8 @@ public abstract class SingleRedblockDmHandler(IGreenfieldApiService apiService, 
             return;
         }
 
-        var info = await infoService.RenderInfo(redblock);
-        var dm = BuildDm(Heading(redblock), data.CustomMessage, info);
+        var item = new ComponentContainerProperties([listService.RenderItem(redblock)]).WithAccentColor(ColorHelpers.Info);
+        var dm = BuildDm(Heading(redblock), data.CustomMessage, item);
 
         foreach (var userId in (data.Recipients ?? []).Distinct())
             await SendToUser(userId, dm, cancellationToken);

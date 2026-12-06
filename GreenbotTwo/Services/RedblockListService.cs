@@ -97,16 +97,23 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
     /// <summary>
     /// One redblock: its status icon, key and location, its message underneath, and a view button on the side.
     /// </summary>
-    private ComponentSectionProperties RedblockSection(string projectKey, SearchedRedblockResult redblock)
+    private ComponentSectionProperties RedblockSection(string projectKey, SearchedRedblockResult redblock) =>
+        RedblockSection(projectKey, redblock.Key, redblock.Message, redblock.Status, redblock.DeletedOn is not null, redblock.X, redblock.Y, redblock.Z);
+
+    /// <inheritdoc />
+    public ComponentSectionProperties RenderItem(Redblock redblock) =>
+        RedblockSection(redblock.Project.ProjectKey, redblock.Key, redblock.Message, redblock.CurrentStatus?.Status ?? "", redblock.DeletedOn is not null, redblock.X, redblock.Y, redblock.Z);
+
+    private ComponentSectionProperties RedblockSection(string projectKey, string key, string message, string status, bool deleted, long x, long y, long z)
     {
-        var message = redblock.Message.ReplaceLineEndings(" ").Trim();
+        message = message.ReplaceLineEndings(" ").Trim();
         if (message.Length > MaxMessageLength)
             message = message[..(MaxMessageLength - 3)] + "...";
         message = message.Length == 0 ? "*No message*" : RedblockFormatting.EscapeMarkdown(message);
 
-        var viewButton = new ButtonProperties($"{IRedblockListService.ViewButtonId}:{redblock.Key}", "View", ButtonStyle.Secondary);
+        var viewButton = new ButtonProperties($"{IRedblockListService.ViewButtonId}:{key}", "View", ButtonStyle.Secondary);
         return new ComponentSectionProperties(viewButton).WithComponents([
-            new TextDisplayProperties($"{RedblockFormatting.StatusIcon(redblock.Status, redblock.DeletedOn is not null)} **{redblock.Key}** · {RedblockFormatting.Location(redblockSettings.CurrentValue, projectKey, redblock.X, redblock.Y, redblock.Z)}\n-# {message}")
+            new TextDisplayProperties($"{RedblockFormatting.StatusIcon(status, deleted)} **{key}** · {RedblockFormatting.Location(redblockSettings.CurrentValue, projectKey, x, y, z)}\n-# {message}")
         ]);
     }
 

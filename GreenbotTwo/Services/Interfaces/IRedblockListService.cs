@@ -39,4 +39,12 @@ public interface IRedblockListService
     /// <param name="page">The page to render, starting at 1.</param>
     /// <returns>The container to send.</returns>
     Task<ComponentContainerProperties> ShowPage(string queryId, int page);
+
+    /// <summary>
+    /// Renders one redblock the way a list row shows it: status icon, key, location, its message underneath, and a
+    /// View button that opens its full info.
+    /// </summary>
+    /// <param name="redblock">The redblock to show.</param>
+    /// <returns>The section, to put in a container or a message.</returns>
+    ComponentSectionProperties RenderItem(Redblock redblock);
 }
