@@ -36,11 +36,18 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
             new TextDisplayProperties(FormatMessage(redblock.Message)),
             new ComponentSeparatorProperties(),
             new TextDisplayProperties(FormatDetails(redblock, currentStatus, deleted, Name)),
-            new ComponentSeparatorProperties(),
-            new TextDisplayProperties(FormatAssignments(redblock, Name)),
-            new ComponentSeparatorProperties(),
-            new TextDisplayProperties(FormatHistory(redblock, Name))
+            new ComponentSeparatorProperties()
         };
+
+        // left out entirely when nobody and no role is assigned
+        var assignments = FormatAssignments(redblock, Name);
+        if (assignments is not null)
+        {
+            components.Add(new TextDisplayProperties(assignments));
+            components.Add(new ComponentSeparatorProperties());
+        }
+
+        components.Add(new TextDisplayProperties(FormatHistory(redblock, Name)));
 
         var accent = deleted ? ColorHelpers.Failure
             : currentStatus?.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase) == true ? ColorHelpers.Success
@@ -77,28 +84,33 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
         return text.ToString().TrimEnd();
     }
 
-    private static string FormatAssignments(Redblock redblock, Func<long, string> name)
+    /// <summary>
+    /// The assigned users and roles. A part with no assignments is left out, and null is returned when both are empty.
+    /// </summary>
+    private static string? FormatAssignments(Redblock redblock, Func<long, string> name)
     {
         var text = new StringBuilder();
 
-        text.AppendLine($"**Assigned users** ({redblock.UserAssignments.Count})");
-        if (redblock.UserAssignments.Count == 0)
-            text.AppendLine("*Nobody*");
-        foreach (var assignment in redblock.UserAssignments.OrderBy(a => a.CreatedOn).Take(MaxAssignmentsShown))
-            text.AppendLine($"- {name(assignment.AssignedTo)} · assigned by {name(assignment.CreatedBy)} <t:{RedblockFormatting.Unix(assignment.CreatedOn)}:R>");
-        if (redblock.UserAssignments.Count > MaxAssignmentsShown)
-            text.AppendLine($"-# and {redblock.UserAssignments.Count - MaxAssignmentsShown} more");
+        if (redblock.UserAssignments.Count > 0)
+        {
+            text.AppendLine($"**Assigned users** ({redblock.UserAssignments.Count})");
+            foreach (var assignment in redblock.UserAssignments.OrderBy(a => a.CreatedOn).Take(MaxAssignmentsShown))
+                text.AppendLine($"- {name(assignment.AssignedTo)} · assigned by {name(assignment.CreatedBy)} <t:{RedblockFormatting.Unix(assignment.CreatedOn)}:R>");
+            if (redblock.UserAssignments.Count > MaxAssignmentsShown)
+                text.AppendLine($"-# and {redblock.UserAssignments.Count - MaxAssignmentsShown} more");
+        }
 
-        text.AppendLine();
-        text.AppendLine($"**Assigned roles** ({redblock.RoleAssignments.Count})");
-        if (redblock.RoleAssignments.Count == 0)
-            text.AppendLine("*None*");
-        foreach (var assignment in redblock.RoleAssignments.OrderBy(a => a.CreatedOn).Take(MaxAssignmentsShown))
-            text.AppendLine($"- {assignment.RoleName} · assigned by {name(assignment.CreatedBy)} <t:{RedblockFormatting.Unix(assignment.CreatedOn)}:R>");
-        if (redblock.RoleAssignments.Count > MaxAssignmentsShown)
-            text.AppendLine($"-# and {redblock.RoleAssignments.Count - MaxAssignmentsShown} more");
+        if (redblock.RoleAssignments.Count > 0)
+        {
+            if (text.Length > 0) text.AppendLine();
+            text.AppendLine($"**Assigned roles** ({redblock.RoleAssignments.Count})");
+            foreach (var assignment in redblock.RoleAssignments.OrderBy(a => a.CreatedOn).Take(MaxAssignmentsShown))
+                text.AppendLine($"- {RedblockFormatting.EscapeMarkdown(assignment.RoleName)} · assigned by {name(assignment.CreatedBy)} <t:{RedblockFormatting.Unix(assignment.CreatedOn)}:R>");
+            if (redblock.RoleAssignments.Count > MaxAssignmentsShown)
+                text.AppendLine($"-# and {redblock.RoleAssignments.Count - MaxAssignmentsShown} more");
+        }
 
-        return text.ToString().TrimEnd();
+        return text.Length == 0 ? null : text.ToString().TrimEnd();
     }
 
     private static string FormatHistory(Redblock redblock, Func<long, string> name)
