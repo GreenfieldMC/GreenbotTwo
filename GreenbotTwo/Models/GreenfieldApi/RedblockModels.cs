@@ -377,6 +377,17 @@ public class RedblockListQuery
     /// What is shown to the user about the query, as label/value pairs (e.g. "Status" / "incomplete, pending").
     /// </summary>
     public required List<KeyValuePair<string, string>> Description { get; init; }
+
+    /// <summary>
+    /// Redblocks per page, 1 to <see cref="MaxPageSize"/>. Each redblock uses 3 of a message's 40 components, so a smaller
+    /// page leaves room for other components in the same message (e.g. 9 per page frees 3).
+    /// </summary>
+    public int PageSize { get; init; } = MaxPageSize;
+
+    /// <summary>
+    /// The most redblocks a page can hold: a page of 10 uses all 40 components of a message.
+    /// </summary>
+    public const int MaxPageSize = 10;
 }
 
 #endregion

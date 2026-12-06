@@ -25,8 +25,14 @@ public static class RedblockFormatting
     /// <summary>
     /// A Minecraft username with markdown characters escaped, so e.g. "a_b_c" isn't shown in italics.
     /// </summary>
-    public static string Username(string username) =>
-        System.Text.RegularExpressions.Regex.Replace(username, @"([\\_*~`|])", @"\$1");
+    public static string Username(string username) => EscapeMarkdown(username);
+
+    /// <summary>
+    /// Escapes every character Discord could treat as formatting (bold, headings, lists, quotes, links, mentions, ...),
+    /// so user-written text such as a redblock's message is shown exactly as written. Discord hides the backslashes.
+    /// </summary>
+    public static string EscapeMarkdown(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"([\\`*_~|>#+\-.!\[\](){}<@:])", @"\$1");
 
     /// <summary>
     /// Coordinates, linked to the project's dynmap when one is configured.

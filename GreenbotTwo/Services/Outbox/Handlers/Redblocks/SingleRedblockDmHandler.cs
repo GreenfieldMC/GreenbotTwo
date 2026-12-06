@@ -42,18 +42,8 @@ public abstract class SingleRedblockDmHandler(IGreenfieldApiService apiService, 
             return;
         }
 
-        var heading = Heading(redblock);
-        var customMessage = CustomMessageText(data.CustomMessage);
         var info = await infoService.RenderInfo(redblock);
-
-        var dm = new MessageProperties()
-            .WithComponents([
-                new TextDisplayProperties(customMessage is null ? heading : $"{heading}\n{customMessage}"),
-                info
-            ])
-            .WithFlags(MessageFlags.IsComponentsV2)
-            // the custom message comes from whoever published it, so nothing in it may ping anyone
-            .WithAllowedMentions(AllowedMentionsProperties.None);
+        var dm = BuildDm(Heading(redblock), data.CustomMessage, info);
 
         foreach (var userId in (data.Recipients ?? []).Distinct())
             await SendToUser(userId, dm, cancellationToken);

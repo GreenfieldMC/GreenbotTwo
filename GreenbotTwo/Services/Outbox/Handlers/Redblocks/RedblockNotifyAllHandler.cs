@@ -24,7 +24,6 @@ public class RedblockNotifyAllHandler(
     IRedblockListService listService,
     ILogger<RedblockNotifyAllHandler> logger) : OutboxDmHandler(apiService, restClient, logger)
 {
-    private const int MaxCustomMessageLength = 1000;
 
     public override string Type => "redblock.notifyall";
 
@@ -43,9 +42,6 @@ public class RedblockNotifyAllHandler(
             Logger.LogWarning("Outbox message #{Id} ({Type}): project {ProjectKey} could not be fetched ({StatusCode})", message.Id, message.Type, data.ProjectKey, projectResult.StatusCode);
             return;
         }
-
-        var note = data.CustomMessage?.Trim();
-        if (note is { Length: > MaxCustomMessageLength }) note = note[..(MaxCustomMessageLength - 3)] + "...";
 
         foreach (var uuid in (data.Users ?? []).Distinct())
         {
@@ -77,28 +73,22 @@ public class RedblockNotifyAllHandler(
             if (count.TotalResults == 0)
                 continue;
 
-            List<KeyValuePair<string, string>> description =
-            [
-                new("Project", $"{project.ProjectName} ({project.ProjectKey})"),
-                new("Assigned to", RedblockFormatting.Username(user.Username)),
-                new("Status", "incomplete")
-            ];
-            // a full list page already uses Discord's 40 components, so the note goes in the header instead of its own component
-            if (!string.IsNullOrEmpty(note))
-                description.Add(new("Note", note));
-
             var list = await listService.ShowQuery(new RedblockListQuery
             {
                 ProjectKey = project.ProjectKey,
                 FilterGroups = filterGroups,
-                Description = description
+                Description =
+                [
+                    new("Project", $"{project.ProjectName} ({project.ProjectKey})"),
+                    new("Assigned to", RedblockFormatting.Username(user.Username)),
+                    new("Status", "incomplete")
+                ],
+                // one redblock fewer than a full page frees 3 of the message's 40 components, for the heading above the list and the closing line
+                PageSize = RedblockListQuery.MaxPageSize - 1
             });
 
-            var dm = new MessageProperties()
-                .WithComponents([list])
-                .WithFlags(MessageFlags.IsComponentsV2)
-                // the note comes from whoever published the message, so nothing in it may ping anyone
-                .WithAllowedMentions(AllowedMentionsProperties.None);
+            var heading = $"You have {count.TotalResults} incomplete redblock{(count.TotalResults == 1 ? "" : "s")} in {project.ProjectName}";
+            var dm = BuildDm(heading, data.CustomMessage, list);
 
             await SendToUser(user.UserId, dm, cancellationToken);
         }

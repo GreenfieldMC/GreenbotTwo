@@ -1,6 +1,7 @@
 using GreenbotTwo.Models.GreenfieldApi;
 using GreenbotTwo.Services.Interfaces;
 using Microsoft.Extensions.Logging;
+using NetCord;
 using NetCord.Rest;
 
 namespace GreenbotTwo.Services.Outbox.Handlers;
@@ -47,13 +48,40 @@ public abstract class OutboxDmHandler(IGreenfieldApiService apiService, RestClie
     }
 
     /// <summary>
-    /// A custom note from the message's sender as a quote, or null when there is none.
+    /// The DM layout every outbox handler shares: a heading with the sender's custom note quoted under it, the body,
+    /// then a line at the very end so consecutive DMs stay apart. Nothing in it may ping anyone.
+    /// </summary>
+    protected static MessageProperties BuildDm(string heading, string? customMessage, IMessageComponentProperties body)
+    {
+        var quote = CustomMessageText(customMessage);
+        return new MessageProperties()
+            .WithComponents([
+                new TextDisplayProperties(quote is null ? $"## {heading}" : $"## {heading}\n{quote}"),
+                body,
+                new ComponentSeparatorProperties()
+            ])
+            .WithFlags(MessageFlags.IsComponentsV2)
+            // the custom note comes from whoever published the message
+            .WithAllowedMentions(AllowedMentionsProperties.None);
+    }
+
+    /// <summary>
+    /// A custom note from the message's sender as a quote, or null when there is none. Formatting in it is escaped.
     /// </summary>
     protected static string? CustomMessageText(string? customMessage)
+    {
+        var text = CustomMessagePlain(customMessage);
+        return text is null ? null : $">>> {text}";
+    }
+
+    /// <summary>
+    /// A custom note from the message's sender, trimmed, shortened and with formatting escaped, or null when there is none.
+    /// </summary>
+    protected static string? CustomMessagePlain(string? customMessage)
     {
         var text = customMessage?.Trim();
         if (string.IsNullOrEmpty(text)) return null;
         if (text.Length > MaxCustomMessageLength) text = text[..(MaxCustomMessageLength - 3)] + "...";
-        return $">>> {text}";
+        return RedblockFormatting.EscapeMarkdown(text);
     }
 }

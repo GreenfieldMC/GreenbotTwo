@@ -14,7 +14,6 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
     private const int MaxMessageLength = 1500;
     private const int MaxHistoryEntries = 10;
     private const int MaxAssignmentsShown = 20;
-    private const int MaxEntitiesShown = 5;
 
     // usernames rarely change; caching them keeps repeated info lookups from hitting the API for every user
     private static readonly MemoryCache UsernameCache = new(new MemoryCacheOptions());
@@ -43,12 +42,6 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
             new TextDisplayProperties(FormatHistory(redblock, Name))
         };
 
-        if (redblock.Entities.Count > 0)
-        {
-            components.Add(new ComponentSeparatorProperties());
-            components.Add(new TextDisplayProperties(FormatEntities(redblock.Entities)));
-        }
-
         var accent = deleted ? ColorHelpers.Failure
             : currentStatus?.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase) == true ? ColorHelpers.Success
             : currentStatus?.Status.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true ? ColorHelpers.Warning
@@ -62,7 +55,7 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
         message = message.Trim();
         if (message.Length == 0) return "*No message*";
         if (message.Length > MaxMessageLength) message = message[..(MaxMessageLength - 3)] + "...";
-        return $">>> {message}";
+        return $">>> {RedblockFormatting.EscapeMarkdown(message)}";
     }
 
     private string FormatDetails(Redblock redblock, RedblockStatus? currentStatus, bool deleted, Func<long, string> name)
@@ -120,15 +113,6 @@ public class RedblockInfoService(IGreenfieldApiService apiService, IOptionsMonit
             text.AppendLine($"-# and {redblock.Statuses.Count - MaxHistoryEntries} older");
 
         return text.ToString().TrimEnd();
-    }
-
-    private static string FormatEntities(List<Guid> entities)
-    {
-        var text = new StringBuilder($"**Linked entities** ({entities.Count})").AppendLine();
-        text.Append("-# ").AppendJoin(", ", entities.Take(MaxEntitiesShown).Select(e => $"`{e}`"));
-        if (entities.Count > MaxEntitiesShown)
-            text.Append($" and {entities.Count - MaxEntitiesShown} more");
-        return text.ToString();
     }
 
     private static IEnumerable<long> UserIdsIn(Redblock redblock)

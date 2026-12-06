@@ -14,9 +14,11 @@ namespace GreenbotTwo.Services;
 public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonitor<RedblockSettings> redblockSettings, ILogger<RedblockListService> logger) : IRedblockListService
 {
     // private const string Title = "## Redblocks";
-    private const int PageSize = 10;
+
     private const int MaxMessageLength = 100;
     private static readonly TimeSpan QueryLifetime = TimeSpan.FromMinutes(15);
+
+    private static int PageSizeOf(RedblockListQuery query) => Math.Clamp(query.PageSize, 1, RedblockListQuery.MaxPageSize);
 
     private static readonly MemoryCache QueryCache = new(new MemoryCacheOptions());
 
@@ -44,7 +46,8 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
             return ErrorMessage("An error occurred while searching for redblocks. Please try again later.");
 
         var (redblocks, totalResults) = pageResult.Value;
-        var totalPages = (int)Math.Max(1, (totalResults + PageSize - 1) / PageSize);
+        var pageSize = PageSizeOf(query);
+        var totalPages = (int)Math.Max(1, (totalResults + pageSize - 1) / pageSize);
         page = Math.Clamp(page, 1, totalPages);
 
         var header = new StringBuilder("### Redblock Service").AppendLine();
@@ -66,8 +69,8 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
 
         components.AddRange(redblocks.Select(r => RedblockSection(query.ProjectKey, r)));
         components.Add(new ComponentSeparatorProperties());
-        // Discord allows at most 40 components per message. A full page uses all 40: container, header, 2 separators,
-        // 10 sections (section + text + button each), and the action row with its 5 buttons.
+        // Discord allows at most 40 components per message. A page of 10 uses all 40: container, header, 2 separators,
+        // 10 sections (section + text + button each), and the action row with its 5 buttons. Each redblock fewer frees 3.
         // always shown so the layout doesn't change with the number of results; disabled when there is nowhere to go
         components.Add(new ActionRowProperties([
             PageButton(queryId, 1, "first", "|<--", page <= 1),
@@ -99,8 +102,7 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
         var message = redblock.Message.ReplaceLineEndings(" ").Trim();
         if (message.Length > MaxMessageLength)
             message = message[..(MaxMessageLength - 3)] + "...";
-        if (message.Length == 0)
-            message = "*No message*";
+        message = message.Length == 0 ? "*No message*" : RedblockFormatting.EscapeMarkdown(message);
 
         var viewButton = new ButtonProperties($"{IRedblockListService.ViewButtonId}:{redblock.Key}", "View", ButtonStyle.Secondary);
         return new ComponentSectionProperties(viewButton).WithComponents([
@@ -120,13 +122,14 @@ public class RedblockListService(IGreenfieldApiService apiService, IOptionsMonit
     /// </summary>
     private async Task<(List<SearchedRedblockResult> Redblocks, long TotalResults)?> SearchProject(string projectKey, RedblockListQuery query, int page)
     {
-        var result = await Search(projectKey, query, Math.Max(page, 1), PageSize);
+        var pageSize = PageSizeOf(query);
+        var result = await Search(projectKey, query, Math.Max(page, 1), pageSize);
         if (result is null) return null;
 
         // the requested page may be past the end if results changed since the last page was shown
-        var totalPages = (int)Math.Max(1, (result.TotalResults + PageSize - 1) / PageSize);
+        var totalPages = (int)Math.Max(1, (result.TotalResults + pageSize - 1) / pageSize);
         if (page > totalPages && result.TotalResults > 0)
-            result = await Search(projectKey, query, totalPages, PageSize);
+            result = await Search(projectKey, query, totalPages, pageSize);
 
         return result is null ? null : (result.Results, result.TotalResults);
     }
