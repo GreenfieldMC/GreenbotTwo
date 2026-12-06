@@ -11,8 +11,13 @@ using Microsoft.Extensions.Logging;
 
 namespace GreenbotTwo.Services;
 
-public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpClient httpClient) : IGreenfieldApiService
+public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpClient httpClient, IHttpClientFactory httpClientFactory) : IGreenfieldApiService
 {
+    /// <summary>
+    /// A client for the same api without request logging, for calls made too often to log (polling the outbox).
+    /// </summary>
+    public const string QuietClientName = "GreenfieldCoreApiQuiet";
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<Result<User>> CreateUser(Guid minecraftUuid, string username)
@@ -431,5 +436,157 @@ public class GreenfieldApiService(ILogger<IGreenfieldApiService> logger, HttpCli
             logger.LogError(ex, "An error occurred while generating a resource pack download link for branch {Branch}.", branch);
             return Result<ResourcePackDownloadRequest>.Failure($"An error occurred while generating the download link: {ex.Message}", HttpStatusCode.InternalServerError);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<IEnumerable<RedblockProject>>> GetRedblockProjects()
+    {
+        try
+        {
+            var response = await httpClient.GetAsync("redblocks/projects");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<IEnumerable<RedblockProject>>.Failure($"Failed to fetch redblock projects. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var projects = await JsonSerializer.DeserializeAsync<IEnumerable<RedblockProject>>(responseStream, JsonOptions);
+            return Result<IEnumerable<RedblockProject>>.Success(projects ?? []);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock projects.");
+            return Result<IEnumerable<RedblockProject>>.Failure($"An error occurred while fetching redblock projects: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<RedblockProject>> GetRedblockProjectByKey(string projectKey)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"redblocks/projects/{Uri.EscapeDataString(projectKey)}");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<RedblockProject>.Failure($"Failed to fetch redblock project. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var project = await JsonSerializer.DeserializeAsync<RedblockProject>(responseStream, JsonOptions);
+            return Result<RedblockProject>.Success(project!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock project {ProjectKey}", projectKey);
+            return Result<RedblockProject>.Failure($"An error occurred while fetching the redblock project: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<RedblockSearchResult>> SearchRedblocks(string projectKey, RedblockSearchRequest request)
+    {
+        try
+        {
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync($"redblocks/search/{Uri.EscapeDataString(projectKey)}", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<RedblockSearchResult>.Failure($"Failed to search redblocks. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var searchResult = await JsonSerializer.DeserializeAsync<RedblockSearchResult>(responseStream, JsonOptions);
+            return Result<RedblockSearchResult>.Success(searchResult!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while searching redblocks in project {ProjectKey}", projectKey);
+            return Result<RedblockSearchResult>.Failure($"An error occurred while searching redblocks: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<Redblock>> GetRedblockByKey(string redblockKey)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"redblocks/{Uri.EscapeDataString(redblockKey)}");
+
+            if (!response.IsSuccessStatusCode)
+                return Result<Redblock>.Failure($"Failed to fetch redblock. {response.ReasonPhrase ?? ""}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var redblock = await JsonSerializer.DeserializeAsync<Redblock>(responseStream, JsonOptions);
+            return Result<Redblock>.Success(redblock!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while fetching redblock {RedblockKey}", redblockKey);
+            return Result<Redblock>.Failure($"An error occurred while fetching the redblock: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<List<OutboxMessage>>> TakeOutboxMessages(IReadOnlyCollection<string> types, int limit)
+    {
+        try
+        {
+            var request = new OutboxTakeRequest { Types = [..types], Limit = limit };
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClientFactory.CreateClient(QuietClientName).PostAsync("outbox/take", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<List<OutboxMessage>>.Failure($"Failed to take outbox messages. {await ReadProblemDetail(response)}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var messages = await JsonSerializer.DeserializeAsync<List<OutboxMessage>>(responseStream, JsonOptions);
+            return Result<List<OutboxMessage>>.Success(messages ?? []);
+        }
+        catch (Exception ex)
+        {
+            // logged by the caller, which polls repeatedly and backs off while the api is unreachable
+            return Result<List<OutboxMessage>>.Failure($"An error occurred while taking outbox messages: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<OutboxMessage>> PublishOutboxMessage(string type, object data)
+    {
+        try
+        {
+            var request = new OutboxPublishRequest { Type = type, Data = data };
+            var content = new StringContent(JsonSerializer.Serialize(request, JsonOptions), Encoding.UTF8, "application/json");
+            var response = await httpClient.PostAsync("outbox", content);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<OutboxMessage>.Failure($"Failed to publish outbox message. {await ReadProblemDetail(response)}", response.StatusCode);
+
+            await using var responseStream = await response.Content.ReadAsStreamAsync();
+            var message = await JsonSerializer.DeserializeAsync<OutboxMessage>(responseStream, JsonOptions);
+            return Result<OutboxMessage>.Success(message!);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while publishing a {Type} outbox message", type);
+            return Result<OutboxMessage>.Failure($"An error occurred while publishing the outbox message: {ex.Message}", HttpStatusCode.InternalServerError);
+        }
+    }
+
+    /// <summary>
+    /// The "detail" of a problem response, which says why the api refused (e.g. the missing outbox role), or the reason phrase if there is none.
+    /// </summary>
+    private static async Task<string> ReadProblemDetail(HttpResponseMessage response)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("detail", out var detail)
+                && detail.ValueKind == JsonValueKind.String)
+                return detail.GetString() ?? "";
+        }
+        catch (JsonException)
+        {
+            // not a problem response
+        }
+
+        return response.ReasonPhrase ?? "";
     }
 }

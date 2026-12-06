@@ -148,4 +148,48 @@ public interface IGreenfieldApiService
     /// <returns></returns>
     Task<Result<ResourcePackDownloadRequest>> GetResourcePackDownloadLink(string branch);
 
+    /// <summary>
+    /// /redblocks/projects [GET]
+    /// </summary>
+    /// <returns></returns>
+    Task<Result<IEnumerable<RedblockProject>>> GetRedblockProjects();
+
+    /// <summary>
+    /// /redblocks/projects/{projectKey} [GET]
+    /// </summary>
+    /// <param name="projectKey"></param>
+    /// <returns></returns>
+    Task<Result<RedblockProject>> GetRedblockProjectByKey(string projectKey);
+
+    /// <summary>
+    /// /redblocks/search/{projectKey} [POST]
+    /// </summary>
+    /// <param name="projectKey"></param>
+    /// <param name="request"></param>
+    /// <returns></returns>
+    Task<Result<RedblockSearchResult>> SearchRedblocks(string projectKey, RedblockSearchRequest request);
+
+    /// <summary>
+    /// /redblocks/{PROJECT-KEY} [GET]
+    /// </summary>
+    /// <param name="redblockKey">The full redblock key, e.g. GFTEST-12.</param>
+    /// <returns></returns>
+    Task<Result<Redblock>> GetRedblockByKey(string redblockKey);
+
+    /// <summary>
+    /// /outbox/take [POST]. Removes and returns the oldest waiting messages of the given types.
+    /// Fails with 403 if the client lacks "Outbox.{category}.Read" (or "Outbox.{category}") for a type.
+    /// </summary>
+    /// <param name="types">The message types to take.</param>
+    /// <param name="limit">The most messages to return, 1 to 500.</param>
+    Task<Result<List<OutboxMessage>>> TakeOutboxMessages(IReadOnlyCollection<string> types, int limit);
+
+    /// <summary>
+    /// /outbox [POST]. Publishes a message to the outbox.
+    /// Fails with 403 if the client lacks "Outbox.{category}.Write" (or "Outbox.{category}") for the type, or 503 if the category is full.
+    /// </summary>
+    /// <param name="type">The message type, {category}.{name}.</param>
+    /// <param name="data">The message content, serialised as JSON.</param>
+    Task<Result<OutboxMessage>> PublishOutboxMessage(string type, object data);
+
 }
