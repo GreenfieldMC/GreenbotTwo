@@ -559,7 +559,12 @@ public class ApplicationService(ILogger<IApplicationService> logger, IOptions<Bu
 
             await restClient.SendMessageAsync(testBuilderChannel, new MessageProperties().WithContent(discordSnowflake.Mention()).WithEmbeds([acceptanceEmbed]).WithAllowedMentions(new AllowedMentionsProperties().AddAllowedUsers(discordSnowflake)));
             await restClient.AddGuildUserRoleAsync(guildId, discordSnowflake, testRoleId, new RestRequestProperties().WithAuditLogReason("Builder application accepted"));
-            
+
+            // the minecraft server polls Command.Send and runs it as the console; the application is already accepted, so a failure is only logged
+            var whitelistResult = await gfApiService.PublishOutboxMessage("Command.Send", new { command = $"/whitelist add {user.Username}" });
+            if (!whitelistResult.IsSuccessful)
+                logger.LogWarning("Failed to publish the whitelist command for {Username} (application ID {ApplicationId}): {Error}", user.Username, appToAccept.ApplicationId, whitelistResult.ErrorMessage);
+
             return Result<ulong>.Success(channel.Id);
         }
         catch (Exception e)
